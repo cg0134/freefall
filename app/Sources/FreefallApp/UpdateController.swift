@@ -230,8 +230,8 @@ final class UpdateController: NSObject {
 
     func install(_ s: UpdateInstaller.Staged) {
         guard !appURL.path.contains("/AppTranslocation/") else {
-            return fail("macOS is running Freefall from a temporary copy. Move Freefall to Applications, open it "
-                        + "from there, then check again.", releases: nil)
+            return fail(L10n.text("macOS is running Freefall from a temporary copy. Move Freefall to Applications, open it from there, then check again."),
+                        releases: nil)
         }
         phase = .installing
         state.session?.close()
@@ -270,8 +270,8 @@ final class UpdateController: NSObject {
     func askToRollback() {
         guard let old = installer.rollbackVersion else { return }
         let a = alert(L10n.format("Go back to Freefall %1$@?", String(describing: old)),
-                      "Freefall \(current)'s brain did not start twice in a row. Going back restores the version you "
-                      + "had before the update.", buttons: [L10n.format("Go back to %1$@", String(describing: old)), L10n.format("Keep %1$@", String(describing: current))], safeDefault: 1)
+                      L10n.format("Freefall %1$@'s brain did not start twice in a row. Going back restores the version you had before the update.", current),
+                      buttons: [L10n.format("Go back to %1$@", String(describing: old)), L10n.format("Keep %1$@", String(describing: current))], safeDefault: 1)
         guard a == .alertFirstButtonReturn else { return }
         if case .waitForTask(let why) = UpdateCheck.installGate(taskRunning: taskRunning) { return tell(why, releases: nil) }
         state.session?.close()

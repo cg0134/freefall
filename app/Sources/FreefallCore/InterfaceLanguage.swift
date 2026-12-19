@@ -53,9 +53,18 @@ public enum L10n {
         current == .simplifiedChinese ? Locale(identifier: "zh-Hans") : Locale(identifier: "en")
     }
 
-    private static let chineseBundle: Bundle? =
-        Bundle.module.path(forResource: "zh-Hans", ofType: "lproj")
-            .flatMap(Bundle.init(path:))
+    private static let chineseBundle: Bundle? = {
+        // SwiftPM lowercases localization directories when it processes them
+        // (`zh-hans.lproj`). Bundle lookups on macOS are case-sensitive, so
+        // accept both spellings and keep working on case-sensitive volumes.
+        for name in ["zh-Hans", "zh-hans"] {
+            if let path = Bundle.module.path(forResource: name, ofType: "lproj"),
+               let bundle = Bundle(path: path) {
+                return bundle
+            }
+        }
+        return nil
+    }()
 
     public static func text(_ key: String, language: InterfaceLanguage = current) -> String {
         guard language.resolved() == .simplifiedChinese else { return key }
