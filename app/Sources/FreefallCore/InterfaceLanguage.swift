@@ -1,5 +1,7 @@
 import Foundation
 
+private final class L10nBundleToken {}
+
 /// Interface language is independent of the speech recognition language.
 public enum InterfaceLanguage: String, CaseIterable, Identifiable {
     case system, english = "en", simplifiedChinese = "zh-Hans"
@@ -53,12 +55,38 @@ public enum L10n {
         current == .simplifiedChinese ? Locale(identifier: "zh-Hans") : Locale(identifier: "en")
     }
 
+    /// Find the SwiftPM resource bundle without `Bundle.module`: its generated
+    /// fallback embeds this checkout's absolute build path in the executable,
+    /// which the standalone DMG deliberately refuses to ship.
+    private static let resourcesBundle: Bundle? = {
+        let name = "Freefall_FreefallCore.bundle"
+        let fm = FileManager.default
+        var roots: [URL] = []
+        let tokenBundle = Bundle(for: L10nBundleToken.self)
+        for url in [Bundle.main.resourceURL, Bundle.main.bundleURL, Bundle.main.executableURL?.deletingLastPathComponent(),
+                    tokenBundle.resourceURL, tokenBundle.bundleURL] {
+            if let url { roots.append(url) }
+        }
+        for root in roots {
+            var directory = root
+            for _ in 0..<5 {
+                let candidate = directory.appendingPathComponent(name)
+                if fm.fileExists(atPath: candidate.path), let bundle = Bundle(url: candidate) { return bundle }
+                let parent = directory.deletingLastPathComponent()
+                if parent.path == directory.path { break }
+                directory = parent
+            }
+        }
+        return nil
+    }()
+
     private static let chineseBundle: Bundle? = {
         // SwiftPM lowercases localization directories when it processes them
         // (`zh-hans.lproj`). Bundle lookups on macOS are case-sensitive, so
         // accept both spellings and keep working on case-sensitive volumes.
+        guard let resources = resourcesBundle else { return nil }
         for name in ["zh-Hans", "zh-hans"] {
-            if let path = Bundle.module.path(forResource: name, ofType: "lproj"),
+            if let path = resources.path(forResource: name, ofType: "lproj"),
                let bundle = Bundle(path: path) {
                 return bundle
             }
